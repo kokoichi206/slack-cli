@@ -288,6 +288,68 @@ func TestSearchJSON(t *testing.T) {
 	}
 }
 
+func TestMessagesEditJSON(t *testing.T) {
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		if r.URL.Path != "/api/chat.update" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		if r.Form.Get("text") != "fixed" || r.Form.Get("ts") != "1700000000.000100" {
+			t.Errorf("form = %v", r.Form)
+		}
+		_, _ = w.Write([]byte(`{"ok":true,"channel":"C1","ts":"1700000000.000100"}`))
+	}
+	stdout, _, err := runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+		"messages", "edit", "C0123456", "1700000000.000100", "fixed", "--yes", "--output", "json")
+	if err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	var res postResult
+	if err := json.Unmarshal([]byte(stdout), &res); err != nil {
+		t.Fatalf("decode: %v (%s)", err, stdout)
+	}
+	if res.Channel != "C1" {
+		t.Errorf("res = %+v", res)
+	}
+}
+
+func TestMessagesDeleteJSON(t *testing.T) {
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/chat.delete" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{"ok":true,"channel":"C1","ts":"1700000000.000100"}`))
+	}
+	stdout, _, err := runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+		"messages", "delete", "C0123456", "1700000000.000100", "--yes", "--output", "json")
+	if err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if !strings.Contains(stdout, `"ts": "1700000000.000100"`) {
+		t.Errorf("stdout = %s", stdout)
+	}
+}
+
+func TestMessagesDeleteRequiresYesOffTTY(t *testing.T) {
+	var called bool
+	handler := func(w http.ResponseWriter, _ *http.Request) {
+		called = true
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}
+	// 非 TTY で --yes 無しは usage error(終了コード 2)で、API を呼ばずに止まる。
+	_, _, err := runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+		"messages", "delete", "C0123456", "1700000000.000100")
+	if err == nil {
+		t.Fatal("expected refusal without --yes")
+	}
+	if code := ExitCode(err); code != 2 {
+		t.Errorf("exit code = %d, want 2", code)
+	}
+	if called {
+		t.Error("API should not be called when confirmation is refused")
+	}
+}
+
 func TestUnknownCommandExitCode(t *testing.T) {
 	_, _, err := runCLI(t, okHandler, runOpts{}, "bogus")
 	if err == nil {

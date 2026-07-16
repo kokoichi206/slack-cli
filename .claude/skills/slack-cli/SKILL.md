@@ -16,7 +16,7 @@ For the complete reference, run:
 - Always pass `--output json`; results include `channel` / `ts` / `user` for chaining.
 - List outputs are wrapped in an object: `{"channels": [...], "next_cursor": ""}` / `{"messages": [...], "next_cursor": ""}`. Feed a non-empty `next_cursor` back via `--cursor` (or `--all` on `channels list`) to page further.
 - Exit codes: 0 success, 1 API error, 2 usage error. Error text goes to stderr.
-- Destructive commands (`auth remove`) require `--yes` in non-interactive mode.
+- Destructive commands (`messages edit`, `messages delete`, `auth remove`) require `--yes` in non-interactive mode.
 - Switch workspaces with `--workspace <alias>` (`sl auth list` shows aliases).
 - `ts` values are strings like "1700000000.123456" — keep them quoted.
 - If no workspace is configured, tell the user to run `sl auth guide` — it walks through copying a Slack request as cURL and importing it.
@@ -42,6 +42,11 @@ Post a new message and react:
 
     sl messages send <channel> "text" --output json   # returns {"channel","ts"}
     sl messages react <channel> <ts> thumbsup
+
+Edit or delete your own message (needs --yes when non-interactive):
+
+    sl messages edit <channel> <ts> "new text" --yes --output json
+    sl messages delete <channel> <ts> --yes --output json
 
 Search:
 
