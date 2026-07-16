@@ -99,3 +99,7 @@ Stable JSON schemas with IDs for command chaining, meaningful exit codes (0/1/2)
 ## Note on authentication
 
 `sl` relies on your browser session rather than Slack's official bot/app tokens. This mirrors what your browser already does, but the session can expire (on sign-out or after a while); when a call fails with an auth error, re-import a fresh cURL with `sl auth guide`. Keep `workspaces.json` private — it holds your live session credentials.
+
+## License
+
+[MIT](./LICENSE)
