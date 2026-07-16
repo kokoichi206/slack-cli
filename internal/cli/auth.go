@@ -128,7 +128,8 @@ func (a *app) readCurl(fromClipboard bool) (string, error) {
 		}
 		return text, nil
 	}
-	data, err := io.ReadAll(a.deps.Stdin)
+	// stdin は外部入力。curl 1 本には十分な上限を課し、巨大入力での枯渇を防ぐ。
+	data, err := io.ReadAll(io.LimitReader(a.deps.Stdin, maxCurlBytes))
 	if err != nil {
 		return "", err
 	}
@@ -137,6 +138,9 @@ func (a *app) readCurl(fromClipboard bool) (string, error) {
 	}
 	return string(data), nil
 }
+
+// maxCurlBytes は取り込む cURL 文字列の上限(Copy as cURL 1 本には十分な余裕)。
+const maxCurlBytes = 1 << 20
 
 func (a *app) authListCmd() *cobra.Command {
 	return &cobra.Command{

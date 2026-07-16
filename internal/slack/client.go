@@ -27,6 +27,10 @@ const maxRetryWait = 30 * time.Second
 
 const originHeader = "https://app.slack.com"
 
+// maxResponseBytes はレスポンス本文の読み取り上限。Slack/プロキシからの
+// 異常に大きな応答でメモリを食い潰さないための安全弁(正常な応答には十分な余裕)。
+const maxResponseBytes = 32 << 20
+
 type Client struct {
 	baseURL string // https://<team>.slack.com
 	token   string // xoxc-...
@@ -137,6 +141,9 @@ func (c *Client) doOnce(ctx context.Context, method string, form url.Values, out
 
 	if resp.StatusCode == http.StatusTooManyRequests {
 		wait, ok := retryAfter(resp.Header.Get("Retry-After"))
+		// 待機の前に本文を読み捨てて接続を解放する(最大 maxRetryWait 秒保持しないため)。
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
 		if ok && wait <= maxRetryWait {
 			if err := c.sleepUntil(ctx, wait); err != nil {
 				return false, err
@@ -150,7 +157,7 @@ func (c *Client) doOnce(ctx context.Context, method string, form url.Values, out
 		return false, fmt.Errorf("slack api %s: HTTP %d: %s", method, resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
 		return false, err
 	}

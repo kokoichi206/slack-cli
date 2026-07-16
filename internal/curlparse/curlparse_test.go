@@ -53,6 +53,38 @@ func TestParseMultipartAndEnterprise(t *testing.T) {
 	}
 }
 
+func TestParseTokenFromJSONBody(t *testing.T) {
+	curl := `curl 'https://t.slack.com/api/x' -H 'cookie: d=xoxd-aa' --data-raw '{"token":"xoxc-json-1","foo":1}'`
+	got, err := Parse(curl)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if got.Token != "xoxc-json-1" {
+		t.Errorf("Token = %q", got.Token)
+	}
+}
+
+func TestParseCookieBoundToD(t *testing.T) {
+	// d-s= のような別 Cookie の xoxd- を誤って拾わないこと。正しい d= を選ぶ。
+	curl := `curl 'https://t.slack.com/api/x' ` +
+		`-H 'cookie: d-s=xoxd-WRONG; d=xoxd-RIGHT; x=1' --data-raw 'token=xoxc-1'`
+	got, err := Parse(curl)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if got.Cookie != "xoxd-RIGHT" {
+		t.Errorf("Cookie = %q, want xoxd-RIGHT", got.Cookie)
+	}
+}
+
+func TestParseRejectsCookieInjection(t *testing.T) {
+	// %3B (;) を復号すると Cookie 区切りが現れる入力は拒否する。
+	curl := `curl 'https://t.slack.com/api/x' -H 'cookie: d=xoxd-aa%3Bevil=1' --data-raw 'token=xoxc-1'`
+	if _, err := Parse(curl); err == nil {
+		t.Fatal("expected rejection of injected separator in xoxd cookie")
+	}
+}
+
 func TestParseMissing(t *testing.T) {
 	cases := map[string]string{
 		"no token":  `curl 'https://t.slack.com/api/x' -H 'cookie: d=xoxd-a'`,

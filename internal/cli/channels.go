@@ -106,7 +106,9 @@ func (a *app) channelsListCmd() *cobra.Command {
 				}
 				channels = append(channels, page...)
 				nextCursor = next
-				if !all || next == "" {
+				// next == "" は最終ページ。next == cursor は Slack 側が同じカーソルを
+				// 返し続ける異常応答で、そのまま辿ると無限ループになるため打ち切る。
+				if !all || next == "" || next == cursor {
 					break
 				}
 				cursor = next

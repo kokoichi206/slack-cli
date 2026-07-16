@@ -95,7 +95,7 @@ func (c *Client) ConversationsHistory(ctx context.Context, p HistoryParams) (mes
 	return nonNilMessages(res.Messages), res.ResponseMetadata.NextCursor, nil
 }
 
-// ConversationsReplies はスレッド(親 ts)への返信を新しい順で返す。
+// ConversationsReplies はスレッド(親 ts)の返信を時系列順(親メッセージが先頭、以降古い順→新しい順)で返す。
 func (c *Client) ConversationsReplies(ctx context.Context, channel, threadTS string, limit int, cursor string) (messages []Message, nextCursor string, err error) {
 	form := url.Values{"channel": {channel}, "ts": {threadTS}}
 	if limit > 0 {
