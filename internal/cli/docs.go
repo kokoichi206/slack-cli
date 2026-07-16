@@ -33,7 +33,7 @@ Everything you read and post happens as that user — there is no bot account.
   List commands wrap results in an object envelope, e.g. ` + "`{\"channels\": [...], \"next_cursor\": \"\"}`" + `.
   The array is always present (never null); ` + "`next_cursor`" + ` is empty when there are no more pages.
 - Exit codes: 0 = success, 1 = API/runtime error, 2 = usage error. Errors go to stderr as text.
-- Destructive commands (` + "`auth remove`" + `) require ` + "`--yes`" + ` when not on a TTY.
+- Destructive commands (` + "`messages edit`" + `, ` + "`messages delete`" + `, ` + "`auth remove`" + `) require ` + "`--yes`" + ` when not on a TTY.
 - Workspaces: ` + "`--workspace <alias>`" + ` switches between logged-in workspaces.
 - Timestamps (ts) are strings like "1700000000.123456"; keep them quoted.
 - Rate limits are enforced server-side; on HTTP 429 sl waits for Retry-After (max 30s) and retries once.
@@ -103,6 +103,12 @@ The file defines channels only (safe to commit; no tokens, no per-person values)
 ### React to a message
 
     sl messages react <channel> <ts> thumbsup    # emoji name without colons
+
+### Edit or delete your own message
+
+    sl messages edit <channel> <ts> "new text" --yes --output json
+    sl messages delete <channel> <ts> --yes --output json
+    # edit/delete only work on messages you posted; --yes is required off a TTY
 
 ### Search
 

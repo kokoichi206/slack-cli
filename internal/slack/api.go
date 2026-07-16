@@ -144,6 +144,32 @@ func (c *Client) PostMessage(ctx context.Context, channel, text, threadTS string
 	return res.Channel, res.TS, nil
 }
 
+// UpdateMessage は chat.update で自分のメッセージ本文を書き換える。
+func (c *Client) UpdateMessage(ctx context.Context, channel, ts, text string) (channelID, updatedTS string, err error) {
+	form := url.Values{"channel": {channel}, "ts": {ts}, "text": {text}}
+	var res struct {
+		Channel string `json:"channel"`
+		TS      string `json:"ts"`
+	}
+	if err := c.do(ctx, "chat.update", form, &res); err != nil {
+		return "", "", err
+	}
+	return res.Channel, res.TS, nil
+}
+
+// DeleteMessage は chat.delete で自分のメッセージを削除する。
+func (c *Client) DeleteMessage(ctx context.Context, channel, ts string) (channelID, deletedTS string, err error) {
+	form := url.Values{"channel": {channel}, "ts": {ts}}
+	var res struct {
+		Channel string `json:"channel"`
+		TS      string `json:"ts"`
+	}
+	if err := c.do(ctx, "chat.delete", form, &res); err != nil {
+		return "", "", err
+	}
+	return res.Channel, res.TS, nil
+}
+
 // AddReaction は reactions.add で ts のメッセージに emoji(コロンなしの名前)を付ける。
 func (c *Client) AddReaction(ctx context.Context, channel, ts, emoji string) error {
 	form := url.Values{

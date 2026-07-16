@@ -35,6 +35,8 @@ func (a *app) messagesCmd() *cobra.Command {
 		a.messagesSendCmd(),
 		a.messagesReplyCmd(),
 		a.messagesReactCmd(),
+		a.messagesEditCmd(),
+		a.messagesDeleteCmd(),
 	)
 	return cmd
 }
@@ -225,6 +227,80 @@ func (a *app) messagesReactCmd() *cobra.Command {
 			return nil
 		},
 	}
+}
+
+func (a *app) messagesEditCmd() *cobra.Command {
+	var (
+		file string
+		yes  bool
+	)
+	cmd := &cobra.Command{
+		Use:   "edit <channel> <ts> [text]",
+		Short: "Overwrite a message's text (own messages only)",
+		Args:  rangeArgs(2, 3, "sl messages edit <channel> <ts> [text|-] [--file <path>]"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			channel, err := a.resolveChannel(args[0])
+			if err != nil {
+				return err
+			}
+			ts := args[1]
+			if err := validateTS(ts); err != nil {
+				return err
+			}
+			text, err := a.readBody(args, 2, file)
+			if err != nil {
+				return err
+			}
+			if err := a.confirm(fmt.Sprintf("overwrite message %s in %s", ts, channel), yes); err != nil {
+				return err
+			}
+			client, err := a.client()
+			if err != nil {
+				return err
+			}
+			ch, updatedTS, err := client.UpdateMessage(cmd.Context(), channel, ts, text)
+			if err != nil {
+				return err
+			}
+			return a.printPostResult(postResult{Channel: ch, TS: updatedTS}, "edited")
+		},
+	}
+	cmd.Flags().StringVar(&file, "file", "", "read the message text from a file")
+	cmd.Flags().BoolVar(&yes, "yes", false, "skip confirmation")
+	return cmd
+}
+
+func (a *app) messagesDeleteCmd() *cobra.Command {
+	var yes bool
+	cmd := &cobra.Command{
+		Use:   "delete <channel> <ts>",
+		Short: "Delete a message (own messages only)",
+		Args:  exactArgs(2, "sl messages delete <channel> <ts>"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			channel, err := a.resolveChannel(args[0])
+			if err != nil {
+				return err
+			}
+			ts := args[1]
+			if err := validateTS(ts); err != nil {
+				return err
+			}
+			if err := a.confirm(fmt.Sprintf("delete message %s in %s", ts, channel), yes); err != nil {
+				return err
+			}
+			client, err := a.client()
+			if err != nil {
+				return err
+			}
+			ch, deletedTS, err := client.DeleteMessage(cmd.Context(), channel, ts)
+			if err != nil {
+				return err
+			}
+			return a.printPostResult(postResult{Channel: ch, TS: deletedTS}, "deleted")
+		},
+	}
+	cmd.Flags().BoolVar(&yes, "yes", false, "skip confirmation")
+	return cmd
 }
 
 func (a *app) printPostResult(res postResult, verb string) error {

@@ -9,7 +9,7 @@ Quick rules:
 
 - Always pass `--output json`. Responses mirror the Slack Web API and include IDs for chaining.
 - Exit codes: 0 = success, 1 = API error, 2 = usage error.
-- Destructive commands (`auth remove`) need `--yes` in non-interactive mode.
+- Destructive commands (`messages edit`, `messages delete`, `auth remove`) need `--yes` in non-interactive mode.
 - Channel arguments accept a Slack ID (C.../D.../G...) or a `.config/slack-cli.json` alias.
 - `ts` values are strings like "1700000000.123456" — keep them quoted.
 - The session (xoxc + xoxd) can expire; on an auth error, ask the user to re-run `sl auth guide`.
