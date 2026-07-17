@@ -172,12 +172,20 @@ func (c *Client) DeleteMessage(ctx context.Context, channel, ts string) (channel
 
 // AddReaction は reactions.add で ts のメッセージに emoji(コロンなしの名前)を付ける。
 func (c *Client) AddReaction(ctx context.Context, channel, ts, emoji string) error {
-	form := url.Values{
+	return c.do(ctx, "reactions.add", reactionForm(channel, ts, emoji), nil)
+}
+
+// RemoveReaction は reactions.remove で ts のメッセージから emoji を外す。
+func (c *Client) RemoveReaction(ctx context.Context, channel, ts, emoji string) error {
+	return c.do(ctx, "reactions.remove", reactionForm(channel, ts, emoji), nil)
+}
+
+func reactionForm(channel, ts, emoji string) url.Values {
+	return url.Values{
 		"channel":   {channel},
 		"timestamp": {ts},
 		"name":      {strings.Trim(emoji, ":")},
 	}
-	return c.do(ctx, "reactions.add", form, nil)
 }
 
 // SearchMessages は search.messages で全文検索する。count は 1 ページ件数、page は 1 始まり。

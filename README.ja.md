@@ -67,7 +67,7 @@ sl messages read <channel> --limit 20               # 最近のメッセージ�
 sl messages read <channel> --thread <ts>            # スレッドを読む
 sl messages send <channel> "hello"                  # 自分として投稿
 sl messages reply <channel> <thread_ts> "will do"   # スレッドに返信
-sl messages react <channel> <ts> thumbsup           # リアクションを付ける
+sl messages reaction add <channel> <ts> thumbsup    # リアクションを付ける(外すのは reaction remove)
 sl search "deploy failed" --in general --from @alice
 ```
 

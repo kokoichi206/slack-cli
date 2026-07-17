@@ -350,6 +350,42 @@ func TestMessagesDeleteRequiresYesOffTTY(t *testing.T) {
 	}
 }
 
+func TestReactionAddAndRemove(t *testing.T) {
+	cases := []struct {
+		sub  string
+		path string
+	}{
+		{"add", "/api/reactions.add"},
+		{"remove", "/api/reactions.remove"},
+	}
+	for _, c := range cases {
+		t.Run(c.sub, func(t *testing.T) {
+			var gotPath, gotName string
+			handler := func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				gotPath = r.URL.Path
+				gotName = r.Form.Get("name")
+				_, _ = w.Write([]byte(`{"ok":true}`))
+			}
+			stdout, _, err := runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+				"messages", "reaction", c.sub, "C0123456", "1700000000.000100", ":thumbsup:", "--output", "json")
+			if err != nil {
+				t.Fatalf("reaction %s: %v", c.sub, err)
+			}
+			if gotPath != c.path {
+				t.Errorf("path = %q, want %q", gotPath, c.path)
+			}
+			// コロンは剥がして name に渡す。
+			if gotName != "thumbsup" {
+				t.Errorf("name = %q, want thumbsup", gotName)
+			}
+			if !strings.Contains(stdout, `"emoji": ":thumbsup:"`) {
+				t.Errorf("stdout = %s", stdout)
+			}
+		})
+	}
+}
+
 func TestUnknownCommandExitCode(t *testing.T) {
 	_, _, err := runCLI(t, okHandler, runOpts{}, "bogus")
 	if err == nil {
