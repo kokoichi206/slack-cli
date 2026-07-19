@@ -48,7 +48,7 @@ Edit or delete your own message (needs --yes when non-interactive):
     sl messages edit <channel> <ts> "new text" --yes --output json
     sl messages delete <channel> <ts> --yes --output json
 
-Search:
+Search (covers everything you can see, including DMs; narrow with --in / --from):
 
     sl search "query" --in general --from @alice --output json
 
