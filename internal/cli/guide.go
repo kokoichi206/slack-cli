@@ -45,8 +45,8 @@ d クッキーの xoxd 値)を使って Slack を操作します。読み書き�
 
 ## 保存場所とセキュリティ
 
-- 保存先: ~/.config/slack-cli/workspaces.json(XDG_CONFIG_HOME があればそちら、
-  なければ OS 標準の設定ディレクトリ)。パーミッション 0600 で保存されます
+- 保存先: ~/.config/slack-cli/workspaces.json(XDG_CONFIG_HOME があればそちら)。
+  パーミッション 0600 で保存されます
 - xoxc トークンと xoxd クッキーはあなたのセッションそのものです。第三者に共有しないでください
 - セッションはサインアウトや期限切れで無効になります。auth.test が失敗したら再取得してください
 `
