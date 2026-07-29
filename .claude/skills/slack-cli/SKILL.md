@@ -33,6 +33,10 @@ Find a channel, read messages (list defaults to public + private; add `--types i
     sl channels list --filter "<name substring>" --output json
     sl messages read <channel> --limit 20 --output json
 
+App and incoming-webhook posts often leave `text` empty and put the body in `attachments`
+(legacy cards) or `blocks` (Block Kit). Both are in the JSON, and table/text output falls
+back to them — an empty `text` does not mean an empty message.
+
 Read a thread, reply into it:
 
     sl messages read <channel> --thread <parent_ts> --output json
