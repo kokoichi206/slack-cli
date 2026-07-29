@@ -78,9 +78,13 @@ The file defines channels only (safe to commit; no tokens, no per-person values)
     # Defaults to public + private channels. Add DMs/group DMs explicitly:
     sl channels list --types public_channel,private_channel,mpim,im --output json
     sl messages read <channel> --limit 20 --output json
-    # {"messages":[{"user","text","ts","thread_ts","reply_count"}, ...], "next_cursor":""}
+    # {"messages":[{"user","text","ts","thread_ts","reply_count","attachments","blocks"}, ...], "next_cursor":""}
     # page further by feeding next_cursor back:
     sl messages read <channel> --cursor "<next_cursor>" --output json
+
+App and incoming-webhook posts often leave ` + "`text`" + ` empty and carry the body in
+` + "`attachments`" + ` (legacy cards) or ` + "`blocks`" + ` (Block Kit). Both are returned in JSON,
+and table/text output falls back to them, so an empty ` + "`text`" + ` is not an empty message.
 
 ### Read a thread
 

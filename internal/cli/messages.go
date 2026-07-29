@@ -89,13 +89,13 @@ func (a *app) messagesReadCmd() *cobra.Command {
 			case output.FormatText:
 				for _, m := range msgs {
 					fmt.Fprintf(a.deps.Stdout, "--- %s | %s | ts=%s\n%s\n",
-						formatTS(m.TS), output.StripControl(m.Author()), m.TS, output.StripControl(m.Text))
+						formatTS(m.TS), output.StripControl(m.Author()), m.TS, output.StripControl(m.DisplayText()))
 				}
 				return nil
 			default:
 				rows := make([][]string, 0, len(msgs))
 				for _, m := range msgs {
-					rows = append(rows, []string{m.TS, formatTS(m.TS), output.Truncate(m.Author(), 18), output.Truncate(m.Text, 60)})
+					rows = append(rows, []string{m.TS, formatTS(m.TS), output.Truncate(m.Author(), 18), output.Truncate(m.DisplayText(), 60)})
 				}
 				return output.WriteTable(a.deps.Stdout, []string{"TS", "TIME", "FROM", "TEXT"}, rows)
 			}

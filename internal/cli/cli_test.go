@@ -188,6 +188,65 @@ func TestMessagesReadExposesCursor(t *testing.T) {
 	}
 }
 
+// webhook のカードは text が空で本文が attachments / blocks 側にあるため、
+// JSON でそれらを落とさず、table/text 表示でも空行にしない。
+func TestMessagesReadExposesAttachmentsAndBlocks(t *testing.T) {
+	handler := func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"ok":true,"messages":[` +
+			`{"ts":"1.1","text":"","attachments":[{"title":"ECS task stopped","text":"Essential container in task exited"}]},` +
+			`{"ts":"1.2","text":"","blocks":[{"type":"section","text":{"type":"mrkdwn","text":"deploy finished"}}]}` +
+			`],"response_metadata":{"next_cursor":""}}`))
+	}
+
+	stdout, _, err := runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+		"messages", "read", "C0123456", "--output", "json")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	var res struct {
+		Messages []slack.Message `json:"messages"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &res); err != nil {
+		t.Fatalf("decode: %v (%s)", err, stdout)
+	}
+	if len(res.Messages) != 2 {
+		t.Fatalf("messages = %d", len(res.Messages))
+	}
+	if len(res.Messages[0].Attachments) != 1 || res.Messages[0].Attachments[0].Title != "ECS task stopped" {
+		t.Errorf("attachments = %+v", res.Messages[0].Attachments)
+	}
+	if len(res.Messages[1].Blocks) != 1 || res.Messages[1].Blocks[0].Text.Text != "deploy finished" {
+		t.Errorf("blocks = %+v", res.Messages[1].Blocks)
+	}
+
+	stdout, _, err = runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+		"messages", "read", "C0123456", "--output", "text")
+	if err != nil {
+		t.Fatalf("read text: %v", err)
+	}
+	for _, want := range []string{"ECS task stopped", "Essential container in task exited", "deploy finished"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("text output missing %q: %s", want, stdout)
+		}
+	}
+}
+
+func TestSearchShowsAttachmentBody(t *testing.T) {
+	handler := func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"ok":true,"messages":{"total":1,"matches":[` +
+			`{"ts":"1.1","text":"","attachments":[{"text":"ECS is performing maintenance"}],"channel":{"id":"C1","name":"alert"}}` +
+			`],"paging":{"page":1,"pages":1}}}`))
+	}
+	stdout, _, err := runCLI(t, handler, runOpts{configPath: seedConfig(t)},
+		"search", "maintenance", "--output", "text")
+	if err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if !strings.Contains(stdout, "ECS is performing maintenance") {
+		t.Errorf("stdout = %s", stdout)
+	}
+}
+
 func TestChannelsListDefaultsToPublicAndPrivate(t *testing.T) {
 	var gotTypes string
 	handler := func(w http.ResponseWriter, r *http.Request) {

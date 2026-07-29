@@ -50,7 +50,7 @@ func (a *app) searchCmd() *cobra.Command {
 				for _, m := range res.Matches {
 					fmt.Fprintf(a.deps.Stdout, "--- #%s | %s | ts=%s\n%s\n%s\n",
 						output.StripControl(m.Channel.Name), output.StripControl(displayName(m.Username, m.User)), m.TS,
-						output.StripControl(m.Text), m.Permalink)
+						output.StripControl(m.DisplayText()), m.Permalink)
 				}
 				return nil
 			default:
@@ -58,7 +58,7 @@ func (a *app) searchCmd() *cobra.Command {
 				for _, m := range res.Matches {
 					rows = append(rows, []string{
 						m.TS, output.Truncate(m.Channel.Name, 20),
-						output.Truncate(displayName(m.Username, m.User), 16), output.Truncate(m.Text, 50),
+						output.Truncate(displayName(m.Username, m.User), 16), output.Truncate(m.DisplayText(), 50),
 					})
 				}
 				fmt.Fprintf(a.deps.Stderr, "%d matches (page %d/%d)\n", res.Total, res.Paging.Page, res.Paging.Pages)
