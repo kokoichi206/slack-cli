@@ -76,6 +76,38 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+func TestPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	t.Run("XDG_CONFIG_HOME を優先する", func(t *testing.T) {
+		xdg := t.TempDir()
+		t.Setenv("XDG_CONFIG_HOME", xdg)
+
+		got, err := Path()
+		if err != nil {
+			t.Fatalf("Path: %v", err)
+		}
+		if want := filepath.Join(xdg, "slack-cli", "workspaces.json"); got != want {
+			t.Errorf("Path() = %q, want %q", got, want)
+		}
+	})
+
+	// 環境変数を継承しないプロセス (launchd / cron / GUI 起動) から呼ばれる経路。
+	// ここが ~/.config 以外を指すと、シェルから認証した設定を読めず「未認証」と誤認する。
+	t.Run("XDG_CONFIG_HOME が空なら ~/.config を使う", func(t *testing.T) {
+		t.Setenv("XDG_CONFIG_HOME", "")
+
+		got, err := Path()
+		if err != nil {
+			t.Fatalf("Path: %v", err)
+		}
+		if want := filepath.Join(home, ".config", "slack-cli", "workspaces.json"); got != want {
+			t.Errorf("Path() = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestFindProject(t *testing.T) {
 	root := t.TempDir()
 	nested := filepath.Join(root, "a", "b")
