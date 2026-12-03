@@ -67,7 +67,7 @@ sl messages read <channel> --limit 20               # read recent messages
 sl messages read <channel> --thread <ts>            # read a thread
 sl messages send <channel> "hello"                  # post as yourself
 sl messages reply <channel> <thread_ts> "will do"   # reply in a thread
-sl messages react <channel> <ts> thumbsup           # add a reaction
+sl messages reaction add <channel> <ts> thumbsup    # add a reaction (remove with `reaction remove`)
 sl search "deploy failed" --in general --from @alice
 ```
 

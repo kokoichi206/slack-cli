@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -10,7 +11,7 @@ import (
 )
 
 // postResult は投稿系コマンドの JSON 出力。
-// 後続コマンド(reply / react)へそのまま渡せるよう channel と ts を必ず含める。
+// 後続コマンド(reply / reaction / edit / delete)へそのまま渡せるよう channel と ts を必ず含める。
 type postResult struct {
 	Channel string `json:"channel"`
 	TS      string `json:"ts"`
@@ -34,7 +35,7 @@ func (a *app) messagesCmd() *cobra.Command {
 		a.messagesReadCmd(),
 		a.messagesSendCmd(),
 		a.messagesReplyCmd(),
-		a.messagesReactCmd(),
+		a.reactionCmd(),
 		a.messagesEditCmd(),
 		a.messagesDeleteCmd(),
 	)
@@ -191,11 +192,33 @@ func (a *app) messagesReplyCmd() *cobra.Command {
 	return cmd
 }
 
-func (a *app) messagesReactCmd() *cobra.Command {
+// reactionCmd は emoji リアクションを名詞グループにまとめる(add/remove)。
+// リアクションはメッセージ(channel + ts)に属するため messages 配下に置く。
+func (a *app) reactionCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "reaction",
+		Aliases: []string{"reactions"},
+		Short:   "Add or remove emoji reactions on a message",
+	}
+	cmd.AddCommand(
+		a.reactionOpCmd("add", "Add an emoji reaction (emoji name without colons)", "reacted",
+			func(c *slack.Client, ctx context.Context, ch, ts, emoji string) error {
+				return c.AddReaction(ctx, ch, ts, emoji)
+			}),
+		a.reactionOpCmd("remove", "Remove one of your emoji reactions", "unreacted",
+			func(c *slack.Client, ctx context.Context, ch, ts, emoji string) error {
+				return c.RemoveReaction(ctx, ch, ts, emoji)
+			}),
+	)
+	return cmd
+}
+
+// reactionOpCmd は add / remove の共通実装。両者は API メソッドと表示動詞だけが異なる。
+func (a *app) reactionOpCmd(op, short, verb string, call func(*slack.Client, context.Context, string, string, string) error) *cobra.Command {
 	return &cobra.Command{
-		Use:   "react <channel> <ts> <emoji>",
-		Short: "Add an emoji reaction to a message (emoji name without colons)",
-		Args:  exactArgs(3, "sl messages react <channel> <ts> <emoji>"),
+		Use:   op + " <channel> <ts> <emoji>",
+		Short: short,
+		Args:  exactArgs(3, "sl messages reaction "+op+" <channel> <ts> <emoji>"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			channel, err := a.resolveChannel(args[0])
 			if err != nil {
@@ -209,7 +232,7 @@ func (a *app) messagesReactCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := client.AddReaction(cmd.Context(), channel, ts, args[2]); err != nil {
+			if err := call(client, cmd.Context(), channel, ts, args[2]); err != nil {
 				return err
 			}
 			f, err := a.format()
@@ -223,7 +246,7 @@ func (a *app) messagesReactCmd() *cobra.Command {
 					Emoji   string `json:"emoji"`
 				}{channel, ts, args[2]})
 			}
-			fmt.Fprintf(a.deps.Stdout, "reacted: channel=%s ts=%s emoji=%s\n", channel, ts, args[2])
+			fmt.Fprintf(a.deps.Stdout, "%s: channel=%s ts=%s emoji=%s\n", verb, channel, ts, args[2])
 			return nil
 		},
 	}

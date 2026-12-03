@@ -104,9 +104,10 @@ and table/text output falls back to them, so an empty ` + "`text`" + ` is not an
     EOF
     # or: sl messages send <channel> --file body.txt
 
-### React to a message
+### Add or remove a reaction
 
-    sl messages react <channel> <ts> thumbsup    # emoji name without colons
+    sl messages reaction add    <channel> <ts> thumbsup    # emoji name without colons
+    sl messages reaction remove <channel> <ts> thumbsup
 
 ### Edit or delete your own message
 

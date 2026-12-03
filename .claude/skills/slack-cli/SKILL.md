@@ -45,7 +45,8 @@ Read a thread, reply into it:
 Post a new message and react:
 
     sl messages send <channel> "text" --output json   # returns {"channel","ts"}
-    sl messages react <channel> <ts> thumbsup
+    sl messages reaction add <channel> <ts> thumbsup
+    sl messages reaction remove <channel> <ts> thumbsup
 
 Edit or delete your own message (needs --yes when non-interactive):
 
