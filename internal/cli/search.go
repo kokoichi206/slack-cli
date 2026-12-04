@@ -19,8 +19,9 @@ func (a *app) searchCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "search <query>",
 		Short: "Search messages across the workspace (Slack search operators supported)",
-		Long:  "Full-text search using search.messages. --in and --from add `in:` / `from:` operators to the query.",
-		Args:  rangeArgs(1, 32, "sl search <query> [--in <channel>] [--from <user>] [--count N] [--page N]"),
+		Long: "Full-text search using search.messages. --in and --from add `in:` / `from:` operators to the query.\n" +
+			"Scope: searches every conversation you can see, including DMs and group DMs. Narrow with --in / --from.",
+		Args: rangeArgs(1, 32, "sl search <query> [--in <channel>] [--from <user>] [--count N] [--page N]"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			query := strings.Join(args, " ")
 			if in != "" {

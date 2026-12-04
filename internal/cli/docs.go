@@ -118,6 +118,8 @@ and table/text output falls back to them, so an empty ` + "`text`" + ` is not an
 
     sl search "deploy failed" --output json
     sl search "release" --in general --from @alice --count 20 --output json
+    # Scope: search covers every conversation you can see, including DMs and
+    # group DMs (there is no channel-only default). Narrow with --in / --from.
 
 ## Cautions
 
